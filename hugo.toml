@@ -14,12 +14,14 @@ style = "monokai"
   description = "Personal website of Tobias Bichlmaier, software developer in Munich"
   info = ["Software developer in Munich.", "I like building things."]
   keywords = "blog,developer,personal"
-  #avatarurl = "images/avatar.jpg"
-  gravatar = "dev.tobias.bichlmaier@gmail.com"
+  avatarurl = "images/avatar.jpg"
   since = 2023
   colorScheme = "auto"
   hidecolorschemetoggle = false
   customCSS = ["css/custom.css"]
+
+[params.goatCounter]
+  code = "toebsen"
 
 # Social links
 
@@ -47,3 +49,7 @@ style = "monokai"
   name = "About"
   weight = 2
   url = "about/"
+[[menu.main]]
+  name = "Privacy"
+  weight = 3
+  url = "privacy/"
