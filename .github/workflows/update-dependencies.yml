@@ -6,54 +6,95 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: update-dependencies
 
 jobs:
-  update:
+  check:
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-      BRANCH: update-dependencies
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+      hugo: ${{ steps.latest.outputs.hugo }}
+      sass: ${{ steps.latest.outputs.sass }}
+      theme: ${{ steps.latest.outputs.theme }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: main
-          submodules: recursive
-      - name: Update versions
-        id: update
+      - name: Look up the latest versions
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/latest-versions.sh | tee -a "$GITHUB_OUTPUT"
+      - name: Compare with the current versions
+        id: compare
+        env:
+          HUGO: ${{ steps.latest.outputs.hugo }}
+          SASS: ${{ steps.latest.outputs.sass }}
+          THEME: ${{ steps.latest.outputs.theme }}
         run: |
-          .github/scripts/update-versions.sh
-          if git diff --quiet; then
+          .github/scripts/apply-versions.sh
+          if git diff --cached --quiet; then
             echo "Everything is up to date."
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Install the new versions
-        if: steps.update.outputs.changed
-        uses: ./.github/actions/setup-hugo
-      - name: Check that the site builds
-        if: steps.update.outputs.changed
-        run: hugo --gc --minify
-      - name: Open or refresh the pull request
-        if: steps.update.outputs.changed
+
+  # Runs the downloaded tools, so this job must not get write access.
+  build:
+    needs: check
+    if: needs.check.outputs.changed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Apply the new versions
+        env:
+          HUGO: ${{ needs.check.outputs.hugo }}
+          SASS: ${{ needs.check.outputs.sass }}
+          THEME: ${{ needs.check.outputs.theme }}
         run: |
+          .github/scripts/apply-versions.sh
+          git submodule update --init
+      - uses: ./.github/actions/setup-hugo
+      - name: Check that the site builds
+        run: hugo --gc --minify
+
+  # Has write access, so this job must not run the downloaded tools.
+  pull-request:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: update-dependencies
+      HUGO: ${{ needs.check.outputs.hugo }}
+      SASS: ${{ needs.check.outputs.sass }}
+      THEME: ${{ needs.check.outputs.theme }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Commit the new versions
+        run: |
+          old_theme=$(git rev-parse HEAD:themes/hugo-coder)
+          .github/scripts/apply-versions.sh
           {
             echo "Monthly update of Hugo, Dart Sass and the theme. The site builds with these versions."
             echo
             echo '```diff'
-            git diff --submodule=log
+            git diff --cached -- .github/versions.env
             echo '```'
+            echo
+            echo "Theme changes: https://github.com/luizdepra/hugo-coder/compare/$old_theme...$THEME"
           } > "$RUNNER_TEMP/body.md"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$BRANCH"
-          git add .github/versions.env themes/hugo-coder
           git commit -m "Update Hugo, Dart Sass and theme"
-          git push --force origin "$BRANCH"
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+      - name: Open or refresh the pull request
+        run: |
           if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
             gh pr edit "$BRANCH" --body-file "$RUNNER_TEMP/body.md"
           else
