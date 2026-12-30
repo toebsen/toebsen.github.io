@@ -1,0 +1,67 @@
+.container.centered {
+  flex-direction: column;
+  justify-content: center;
+}
+
+.content article p {
+  text-align: left;
+}
+
+.content article figcaption p {
+  text-align: center;
+}
+
+.featured-title {
+  margin: 4rem 0 1.6rem;
+}
+
+.featured {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  max-width: 48rem;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #1d1b38;
+  text-align: left;
+}
+
+.featured:hover,
+.featured:focus {
+  outline: 2px solid #4de8ff;
+}
+
+.featured img {
+  flex: none;
+  width: 16rem;
+  height: 16rem;
+  object-fit: cover;
+  object-position: 50% 68%;
+}
+
+.featured span {
+  color: #dcdcf0;
+  font-weight: 400;
+  padding: 1.6rem 2rem 1.6rem 0;
+}
+
+.featured strong {
+  display: block;
+  color: #ff9d5c;
+  font-size: 2rem;
+}
+
+article figure img {
+  display: block;
+  max-height: 56rem;
+  width: auto;
+  margin: 0 auto;
+  border-radius: 1rem;
+}
+
+@media (max-width: 480px) {
+  .featured img {
+    width: 11rem;
+  }
+}

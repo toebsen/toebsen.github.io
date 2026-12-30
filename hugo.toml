@@ -1,4 +1,4 @@
-baseURL = 'http://www.tobiasbichlmaier.de/'
+baseURL = 'https://www.tobiasbichlmaier.de/'
 locale = 'en-us'
 title = 'Tobias Bichlmaier'
 theme = 'hugo-coder'
@@ -11,14 +11,15 @@ style = "monokai"
 
 [params]
   author = "Tobias Bichlmaier"  
-  description = "John Doe's personal website"
-  info = ["Software Developer", "Living and working in Munich, Germany", "", "Contact me:"]
+  description = "Personal website of Tobias Bichlmaier, software developer in Munich"
+  info = ["Software developer in Munich.", "I like building things."]
   keywords = "blog,developer,personal"
   #avatarurl = "images/avatar.jpg"
-  gravatar = "tobiasbichl@googlemail.com"
+  gravatar = "dev.tobias.bichlmaier@gmail.com"
   since = 2023
   colorScheme = "auto"
   hidecolorschemetoggle = false
+  customCSS = ["css/custom.css"]
 
 # Social links
 
@@ -37,3 +38,12 @@ style = "monokai"
   icon = "fa fa-2x fa-envelope"
   weight = 3
   url = "mailto:dev.tobias.bichlmaier@googlemail.com"
+
+[[menu.main]]
+  name = "Projects"
+  weight = 1
+  url = "projects/"
+[[menu.main]]
+  name = "About"
+  weight = 2
+  url = "about/"
