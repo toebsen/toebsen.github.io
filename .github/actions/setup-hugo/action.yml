@@ -1,0 +1,7 @@
+name: Set up Hugo
+description: Install the Hugo and Dart Sass versions listed in .github/versions.env
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: .github/scripts/install-tools.sh "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"

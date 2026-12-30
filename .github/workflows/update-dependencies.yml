@@ -1,0 +1,61 @@
+name: Update dependencies
+
+on:
+  schedule:
+    - cron: "17 6 1 * *" # 06:17 UTC on the first of each month
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-dependencies
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: update-dependencies
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          submodules: recursive
+      - name: Update versions
+        id: update
+        run: |
+          .github/scripts/update-versions.sh
+          if git diff --quiet; then
+            echo "Everything is up to date."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install the new versions
+        if: steps.update.outputs.changed
+        uses: ./.github/actions/setup-hugo
+      - name: Check that the site builds
+        if: steps.update.outputs.changed
+        run: hugo --gc --minify
+      - name: Open or refresh the pull request
+        if: steps.update.outputs.changed
+        run: |
+          {
+            echo "Monthly update of Hugo, Dart Sass and the theme. The site builds with these versions."
+            echo
+            echo '```diff'
+            git diff --submodule=log
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add .github/versions.env themes/hugo-coder
+          git commit -m "Update Hugo, Dart Sass and theme"
+          git push --force origin "$BRANCH"
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr edit "$BRANCH" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base main --head "$BRANCH" --title "Update Hugo, Dart Sass and theme" --body-file "$RUNNER_TEMP/body.md"
+          fi

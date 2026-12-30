@@ -1,9 +1,8 @@
 baseURL = 'http://www.tobiasbichlmaier.de/'
-languageCode = 'en-us'
+locale = 'en-us'
 title = 'Tobias Bichlmaier'
 theme = 'hugo-coder'
 
-languagecode = "en"
 defaultcontentlanguage = "en"
 
 
